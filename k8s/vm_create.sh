@@ -47,9 +47,10 @@
 
 # Check if the vm is created successfully
 # $1 = vm name
+# $2 = zone
 check_vm_creation () {
     # check if the VM is created, and running
-    declare result=$(gcloud compute instances describe $1 --format="json(name, status)" 2>&1)
+    declare result=$(gcloud compute instances describe $1 --zone=$2 --format="json(name, status)" 2>&1)
     
     # Check if command executed successfully
     if [ $? -eq 0 ]
@@ -94,6 +95,7 @@ check_vm_creation () {
 # retry function
 # $1 command to be executed
 # $2 parameter to the command
+# $3 parameter to the command
 retry_command () {
     # Set the maximum number of attempts
     max_attempts=5
@@ -107,7 +109,7 @@ retry_command () {
     # Loop until the command is successful or the maximum number of attempts is reached
     while [ $success = false ] && [ $attempt_num -le $max_attempts ]; do
       # Execute the command
-      $1 $2
+      $1 $2 $3
     
       # Check the exit code of the command
       if [ $? -eq 0 ]; then
@@ -138,8 +140,9 @@ retry_command () {
 
 # get the instance ip 
 # $1 = vm name
+# $2 = zone
 get_instance_ip () {
-    result=$(gcloud compute instances describe $1 --format="json(networkInterfaces[0].accessConfigs[0].natIP)")
+    result=$(gcloud compute instances describe $1 --zone=$2 --format="json(networkInterfaces[0].accessConfigs[0].natIP)")
     ip=$(echo $result | jq .networkInterfaces[0].accessConfigs[0].natIP | tr -d '"')
     echo $ip
 }
@@ -148,9 +151,10 @@ get_instance_ip () {
 # copy file to remote, and execute script
 # $1 = vm name
 # $2 = ssh file name
+# $3 = zone
 bringup_k8s () {
-    ip=$(get_instance_ip $1)
-    scp -o "UserKnownHostsFile=/dev/null" k8s_pkg_install.sh shivkb@$ip:
+    ip=$(get_instance_ip $1 $3)
+    scp -o "UserKnownHostsFile=/dev/null" -i ~/.ssh/$2 k8s_pkg_install.sh shivkb@$ip:
     ssh -o "UserKnownHostsFile=/dev/null" -i ~/.ssh/$2 shivkb@$ip ./k8s_pkg_install.sh
 }
 
@@ -160,8 +164,9 @@ bringup_k8s () {
 # $3 = vm type
 # $4 = service account name
 # $5 = image name
+# $6 = zone
 create_vm () {
-gcloud compute instances create $1 --project=$2 --zone=us-central1-a --machine-type=$3 --network-interface=network-tier=PREMIUM,stack-type=IPV4_ONLY,subnet=default --can-ip-forward --no-restart-on-failure --maintenance-policy=TERMINATE --provisioning-model=SPOT --instance-termination-action=STOP --service-account=$4@developer.gserviceaccount.com --scopes=https://www.googleapis.com/auth/cloud-platform --tags=ipip-peer --create-disk=auto-delete=yes,boot=yes,device-name=$1,image=projects/ubuntu-os-cloud/global/images/$5,mode=rw,size=100,type=projects/$2/zones/us-central1-a/diskTypes/pd-standard --no-shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring --labels=goog-ec-src=vm_add-gcloud --reservation-affinity=any
+gcloud compute instances create $1 --project=$2 --zone=$6 --machine-type=$3 --network-interface=network-tier=PREMIUM,stack-type=IPV4_ONLY,subnet=default --can-ip-forward --no-restart-on-failure --maintenance-policy=TERMINATE --provisioning-model=SPOT --instance-termination-action=STOP --service-account=$4@developer.gserviceaccount.com --scopes=https://www.googleapis.com/auth/cloud-platform --tags=ipip-peer --create-disk=auto-delete=yes,boot=yes,device-name=$1,image=projects/ubuntu-os-cloud/global/images/$5,mode=rw,size=100,type=projects/$2/zones/$6/diskTypes/pd-standard --no-shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring --labels=goog-ec-src=vm_add-gcloud --reservation-affinity=any
 }
 
 
@@ -171,32 +176,36 @@ gcloud compute instances create $1 --project=$2 --zone=us-central1-a --machine-t
 
 
 # create the vms
-ssh_file=gcp_shivkb
+ssh_file=gcp
 pr=tubify-438815
 sa=753257145360-compute 
-im=ubuntu-minimal-2204-jammy-v20250530
+im=ubuntu-minimal-2604-resolute-amd64-v20261126
+zo=us-central1-a
 echo "Creating VMs"
-create_vm k8s-master tubify-438815 n1-standard-2 $sa $im
-create_vm instance-1 tubify-438815 n1-standard-1 $sa $im
-# create_vm instance-2 tubify-438815 n1-standard-2 $sa $im
-# create_vm instance-3 tubify-438815 n1-standard-3 $sa $im
+create_vm k8s-master tubify-438815 n1-standard-2 $sa $im $zo
+create_vm instance-1 tubify-438815 n1-standard-1 $sa $im $zo
+# create_vm instance-2 tubify-438815 n1-standard-2 $sa $im $zo
+# create_vm instance-3 tubify-438815 n1-standard-3 $sa $im $zo
 
 # check if the VMs are created
 echo "Checking if VMs are created"
-retry_command check_vm_creation k8s-master
-retry_command check_vm_creation instance-1
-# retry_command check_vm_creation instance-2
-# retry_command check_vm_creation instance-3
+retry_command check_vm_creation k8s-master $zo
+retry_command check_vm_creation instance-1 $zo
+# retry_command check_vm_creation instance-2 $zo
+# retry_command check_vm_creation instance-3 $zo
 
 # bringup k8s on the master first, and then instance 1
 echo "Bringing up kubernetes on the nodes"
-bringup_k8s k8s-master $ssh_file
-bringup_k8s instance-1 $ssh_file
-# bringup_k8s instance-2 $ssh_file
-# bringup_k8s instance-3 $ssh_file
+echo "Sleeping for 30s to ensure VMs are ready for external connectivity"
+# delay
+sleep 30
+bringup_k8s k8s-master $ssh_file $zo
+bringup_k8s instance-1 $ssh_file $zo
+# bringup_k8s instance-2 $ssh_file $zo
+# bringup_k8s instance-3 $ssh_file $zo
 
 # Setup the kubeconfig file
-ip=$(get_instance_ip k8s-master)
-scp shivkb@$ip:.kube/config /home/hima/.kube/config
+ip=$(get_instance_ip k8s-master $zo)
+scp shivkb@$ip:.kube/config $HOME/.kube/config
 yq  -i '.clusters[0].cluster.server="https://localhost:2222"' ~/.kube/config
-echo "ssh -i ~/.ssh/$ssh_file shivkb@$ip -L 2222:localhost:6443"
+echo "ssh -i $HOME/.ssh/$ssh_file shivkb@$ip -L 2222:localhost:6443"
