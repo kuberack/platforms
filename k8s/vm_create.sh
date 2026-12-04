@@ -154,8 +154,8 @@ get_instance_ip () {
 # $3 = zone
 bringup_k8s () {
     ip=$(get_instance_ip $1 $3)
-    scp -o "UserKnownHostsFile=/dev/null" -i ~/.ssh/$2 k8s_pkg_install.sh shivkb@$ip:
-    ssh -o "UserKnownHostsFile=/dev/null" -i ~/.ssh/$2 shivkb@$ip ./k8s_pkg_install.sh
+    scp -o StrictHostKeyChecking=no -o "UserKnownHostsFile=/dev/null" -i ~/.ssh/$2 k8s_pkg_install.sh shivkb@$ip:
+    ssh -o StrictHostKeyChecking=no -o "UserKnownHostsFile=/dev/null" -i ~/.ssh/$2 shivkb@$ip ./k8s_pkg_install.sh
 }
 
 # create the VMs
@@ -206,6 +206,6 @@ bringup_k8s instance-1 $ssh_file $zo
 
 # Setup the kubeconfig file
 ip=$(get_instance_ip k8s-master $zo)
-scp shivkb@$ip:.kube/config $HOME/.kube/config
-yq  -i '.clusters[0].cluster.server="https://localhost:2222"' ~/.kube/config
+scp -o StrictHostKeyChecking=no shivkb@$ip:.kube/config $HOME/.kube/config
+yq  -i -y '.clusters[0].cluster.server="https://localhost:2222"' ~/.kube/config
 echo "ssh -i $HOME/.ssh/$ssh_file shivkb@$ip -L 2222:localhost:6443"

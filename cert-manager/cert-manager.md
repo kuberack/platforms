@@ -49,8 +49,8 @@ Ref: https://cert-manager.io/docs/tutorials/acme/nginx-ingress/
 
  - Install kuard
    ```
-   kubectl apply -f https://raw.githubusercontent.com/cert-manager/website/master/content/docs/tutorials/acme/example/deployment.yaml
-   kubectl apply -f https://raw.githubusercontent.com/cert-manager/website/master/content/docs/tutorials/acme/example/service.yaml
+   kubectl apply -f kuard-deploy.yaml     // basically an nginx server
+   kubectl apply -f kuard-service.yaml
    ```
  - Setup the cert-manager
    ```
@@ -90,4 +90,9 @@ Ref: https://cert-manager.io/docs/tutorials/acme/nginx-ingress/
 |Backend Service | gcloud compute backend-services delete [BACKEND_SERVICE] |
 |Health Check | gcloud compute health-checks delete [HEALTH_CHECK] |
 |Static IP | gcloud compute addresses delete [IP_ADDRESS] |
+
+# Deleting the other resources
+kubectl delete -f kuard-ingress.yaml
+kubectl delete -f kuard-svc.yaml
+kubectl delete -f kuard-deploy.yaml
 
