@@ -3,7 +3,7 @@
 Ref: https://cert-manager.io/docs/tutorials/acme/nginx-ingress/
  - Add the helm repo
    ```
-   $ helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+   helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
    ```
  - Update the repo
    ```
@@ -11,13 +11,13 @@ Ref: https://cert-manager.io/docs/tutorials/acme/nginx-ingress/
    ```
  - Install an nginx-controller
    ```
-   $ helm install quickstart ingress-nginx/ingress-nginx
+   helm install quickstart ingress-nginx/ingress-nginx
    NAME: quickstart
    ... lots of output ...
    ```
  - Verify that the controller is up
    ```
-   $ kubectl get svc
+   kubectl get svc
    NAME                                            TYPE           CLUSTER-IP     EXTERNAL-IP   PORT(S)                      AGE
    ...
    quickstart-ingress-nginx-controller             LoadBalancer   10.107.132.69   34.58.216.38   80:32534/TCP,443:30374/TCP   13m
@@ -60,11 +60,14 @@ Ref: https://cert-manager.io/docs/tutorials/acme/nginx-ingress/
      --create-namespace \
      --version v1.18.0 \
      --set crds.enabled=true
-   kubectl apply -f cert-manager-issuer-prod.yaml 
+   ```
+ - Setup the cluster issuer. We are using the cluster issuer (and not the issuer which is limited to namespace) since it can generate certificates for ingress in all namespaces.
+   ```
+   kubectl apply -f cert-manager-cluster-issuer-prod.yaml
    ```
  - Create the ingress resource
    ```
-   kubectl apply -f kuard-ingress.yaml // this uses the prod issuer
+   kubectl apply -f kuard-ingress.yaml // this uses the cluster prod issuer
    ```
  - Check that the certificate is created
    ```
@@ -92,7 +95,7 @@ Ref: https://cert-manager.io/docs/tutorials/acme/nginx-ingress/
 |Static IP | gcloud compute addresses delete [IP_ADDRESS] |
 
 # Deleting the other resources
-kubectl delete -f kuard-ingress.yaml
-kubectl delete -f kuard-svc.yaml
-kubectl delete -f kuard-deploy.yaml
+ - kubectl delete -f kuard-ingress.yaml
+ - kubectl delete -f kuard-svc.yaml
+ - kubectl delete -f kuard-deploy.yaml
 
