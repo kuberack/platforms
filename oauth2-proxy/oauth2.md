@@ -30,3 +30,13 @@
    ```
      kubectl apply -f oauth2-proxy.yaml 
    ```
+
+# Create a Service account token
+
+ - Create a service account, get the token, and paste it in the Headlamp
+   prompt.
+   ```
+     kubectl -n kube-system create serviceaccount headlamp-admin
+     kubectl create clusterrolebinding headlamp-admin --serviceaccount=kube-system:headlamp-admin --clusterrole=cluster-admin
+     kubectl create token headlamp-admin -n kube-system
+   ```
