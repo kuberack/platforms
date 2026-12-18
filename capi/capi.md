@@ -65,8 +65,6 @@
    - No need to create network since we are using the default VPC. Create a cloud router.
    ```
    gcloud compute routers create "${CLUSTER_NAME}-myrouter" --project="${GCP_PROJECT}" --region="${GCP_REGION}" --network="default"
-   ```
-   ```
    gcloud compute routers nats create "${CLUSTER_NAME}-mynat" --project="${GCP_PROJECT}" --router-region="${GCP_REGION}" --router="${CLUSTER_NAME}-myrouter" --nat-all-subnet-ip-ranges --auto-allocate-nat-external-ips
    ```
    - Building images. When running make to build the image, we need to setup a venv for python.

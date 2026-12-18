@@ -6,6 +6,6 @@ Contains scripts, manifests to bringup a k8s platform. This platform consists of
  - [Setup the OAuth2 proxy](oauth2-proxy/oauth2.md)
  - [Setup the gce pd CSI driver](gce-pd-csi/gce-pd.md)
  - [WIP - Setup vitess](vitess/vitess.md)
- - [WIP - Use cluster API to setup k8s cluster](capi/capi.md)
+ - [Use cluster API to setup k8s cluster](capi/capi.md)
  - TODO - CD (ArgoCD), configuration and secrets, observability
 
